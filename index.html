@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบทดสอบความรู้เรื่องโรคพิษสุนัขบ้า</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #eef2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; color: #333; }
+        .container { background: white; padding: 40px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 800px; text-align: center; }
+        h2 { color: #2c3e50; margin-bottom: 20px; }
+        .hidden { display: none; }
+        
+        /* ปุ่มกด */
+        .btn { background-color: #27ae60; color: white; border: none; padding: 12px 25px; border-radius: 30px; cursor: pointer; font-size: 16px; margin-top: 25px; transition: 0.3s; font-weight: bold; }
+        .btn:hover { background-color: #219150; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4); }
+        .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        /* ส่วนของคำถาม */
+        .choice-container { text-align: left; margin: 20px 0; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .question-text { font-size: 18px; font-weight: 600; margin-bottom: 10px; color: #34495e; }
+        
+        /* ตัวเลือก */
+        label { display: block; margin-bottom: 8px; cursor: pointer; padding: 10px 15px; border: 1px solid #e0e0e0; border-radius: 8px; transition: 0.2s; }
+        label:hover { background-color: #f9f9f9; border-color: #27ae60; }
+        input[type="radio"] { margin-right: 12px; transform: scale(1.2); }
+        
+        /* Canva Slide Container */
+        .canva-container {
+            position: relative; 
+            width: 100%; 
+            height: 0; 
+            padding-top: 56.25%; /* 16:9 Aspect Ratio */
+            padding-bottom: 0; 
+            box-shadow: 0 2px 8px 0 rgba(63,69,81,0.16); 
+            margin-top: 20px; 
+            margin-bottom: 20px; 
+            overflow: hidden; 
+            border-radius: 8px; 
+            will-change: transform;
+        }
+        .canva-container iframe {
+            position: absolute; 
+            width: 100%; 
+            height: 100%; 
+            top: 0; 
+            left: 0; 
+            border: none; 
+            padding: 0;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="intro-section">
+        <h2>ยินดีต้อนรับสู่บทเรียน</h2>
+        <p>เรื่อง การป้องกันโรคพิษสุนัขบ้า</p>
+        <p style="color: #7f8c8d; font-size: 0.9em;">กดปุ่มด้านล่างเพื่อเริ่มทำแบบทดสอบก่อนเรียน</p>
+        <br>
+        <button class="btn" onclick="startPreTest()">เริ่มบทเรียน</button>
+    </div>
+
+    <div id="pretest-section" class="hidden">
+        <h2>แบบทดสอบก่อนเรียน (Pre-test)</h2>
+        <div id="pretest-questions"></div>
+        <button class="btn" onclick="submitPreTest()">ส่งคำตอบ</button>
+    </div>
+
+    <div id="content-section" class="hidden">
+        <h2>สื่อการเรียนรู้</h2>
+        <p>กรุณาศึกษาข้อมูลจากสไลด์ด้านล่างให้ครบถ้วน<br>เพื่อเตรียมตัวทำแบบทดสอบหลังเรียน</p>
+        
+        <div class="canva-container">
+          <iframe loading="lazy" 
+            src="https://www.canva.com/design/DAG0J1GXodo/Us-qi4B7QnAu9cZ3fV7Fzg/view?embed" 
+            allowfullscreen="allowfullscreen" 
+            allow="fullscreen">
+          </iframe>
+        </div>
+        <p style="font-size: 0.8em; color: #888;">(สามารถกดลูกศร หรือปัดเพื่อเปลี่ยนหน้าสไลด์)</p>
+        
+        <button class="btn" onclick="startPostTest()">ศึกษาจบแล้ว ไปทำแบบทดสอบหลังเรียน</button>
+    </div>
+
+    <div id="posttest-section" class="hidden">
+        <h2>แบบทดสอบหลังเรียน (Post-test)</h2>
+        <div id="posttest-questions"></div>
+        <button class="btn" onclick="submitPostTest()">ส่งคำตอบและดูผลลัพธ์</button>
+    </div>
+
+    <div id="result-section" class="hidden">
+        <h2 style="color: #27ae60;">บันทึกข้อมูลสำเร็จ!</h2>
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+        <p>คะแนนสอบหลังเรียน (Post-test) ของคุณคือ</p>
+        <h1 id="show-score" style="font-size: 4em; color: #333; margin: 10px 0;"></h1>
+        <button class="btn" onclick="location.reload()" style="background-color: #7f8c8d;">กลับหน้าแรก</button>
+    </div>
+</div>
+
+<script>
+    // ================= ตั้งค่าระบบ =================
+    
+    // URL Script เดิมของคุณ
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxxVGJdJ-9vt68_hHLaRb9sogC507S_If5XjZD0yI7cKl1YtIga84nJnP8YOVxUNxeypw/exec'; 
+
+    // ชุดข้อสอบ Pre-test
+    const preTestQuestions = [
+        { q: "สัตว์ในข้อใดไม่สามารถแพร่เชื้อพิษสุนัขบ้า (Rabies) ได้บ้าง", options: ["ค้างคาว", "แมว", "ลิง", "ไก่"], answer: 3 },
+        { q: "บุคคลใดต่อไปนี้มีความเสี่ยงที่จะติดโรคพิษสุนัขบ้ามากที่สุด", options: ["โดนสุนัขเลียแผลมีดบาด", "ลูกหัวสุนัขจรจัดที่มีแผลถลอก", "โดนสุนัขกัดเบาๆ ไม่มีเลือด", "โดนค้างคาวกัดจนมีแผลรุนแรง"], answer: 3 },
+        { q: "ข้อใดเป็นอาการเริ่มต้นของโรคพิษสุนัขบ้า", options: ["ผื่นแดงทั่วร่างกาย", "มีไข้ ปวดศีรษะ และคันบริเวณแผล", "ท้องเสียรุนแรง", "ตัวเหลือง ตาเหลือง"], answer: 1 },
+        { q: "เหตุใดโรคนี้จึงต้องเน้นการป้องกันมากกว่าการรักษา", options: ["เชื้อดื้อยา", "ยารักษามีราคาแพง", "เมื่อแสดงอาการแล้วรักษาไม่หาย", "ติดต่อได้ง่ายทางอากาศ"], answer: 2 },
+        { q: "ข้อใดเป็นวิธีป้องกันโรคพิษสุนัขบ้าก่อนเกิดเหตุที่ถูกต้องที่สุด", options: ["ฉีดวัคซีนเฉพาะสัตว์ป่วย", "ฉีดวัคซีนให้สุนัขและแมวเป็นประจำ", "รอให้สัตว์กัดก่อนค่อยฉีด", "ให้ยาฆ่าเชื้อสัตว์แทน"], answer: 1 }
+    ];
+
+    // ชุดข้อสอบ Post-test
+    const postTestQuestions = [
+        { q: "สัตว์ประเภทใดเป็นพาหะโรคพิษสุนัขบ้า", options: ["สัตว์ครึ่งบกครึ่งน้ำ", "สัตว์เลี้ยงลูกด้วยนม", "สัตว์ปีก", "สัตว์เลี้อยคลาน"], answer: 1 },
+        { q: "หลังถูกสัมผัสโรค ควรได้รับวัคซีนป้องกันภายในระยะเวลาเท่าใด", options: ["1-3 ชม.", "12-15 ชม.", "24-48 ชม.", "96-120 ชม."], answer: 2 },
+        { q: "ในการฉีดวัคซีนแบบป้องกันโรคหลังสัมผัสโรค (PEP) จะให้วัคซีนเฉพาะการสัมผัสโรคแบบใด", options: ["WHO category I", "WHO category II", "WHO category III", "WHO category II และ III"], answer: 3 },
+        { q: "ข้อใดต่อไปนี้ ไม่ใช่ วิธีหยุดความเสี่ยงจากโรคพิษสุนัขบ้า ด้วยคาถา 5ย.", options: ["อย่าเหยียบ สุนัขให้ตกใจ", "อย่าแยก สัตว์ที่กัดกันด้วยมือเปล่า", "อย่าโยน โยนหินให้สุนัข", "อย่ายุ่ง สุนัขที่ไม่ได้เลี้ยง"], answer: 2 },
+        { q: "หากโดนสัตว์เลี้ยงลูกด้วยนมเลีย เยื่อบุตา เยื่อบุปาก นอกจากการล้างด้วย immunoglobulin แล้วสามารถใช้อะไรล้างได้บ้าง", options: ["น้ำมะนาว", "น้ำเกลือ", "ยาสีฟัน", "น้ำประปา"], answer: 1 }
+    ];
+
+    let preScore = 0;
+    let postScore = 0;
+
+    // ================= ฟังก์ชันการทำงาน =================
+
+    function renderQuestions(containerId, questionSet, prefix) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+        questionSet.forEach((item, index) => {
+            let html = `<div class="choice-container">
+                <div class="question-text">ข้อที่ ${index + 1}: ${item.q}</div>`;
+            item.options.forEach((opt, i) => {
+                html += `<label><input type="radio" name="${prefix}_q${index}" value="${i}"> ${opt}</label>`;
+            });
+            html += `</div>`;
+            container.innerHTML += html;
+        });
+    }
+
+    function calculateScore(questionSet, prefix) {
+        let score = 0;
+        questionSet.forEach((item, index) => {
+            const choices = document.getElementsByName(`${prefix}_q${index}`);
+            for (let choice of choices) {
+                if (choice.checked && parseInt(choice.value) === item.answer) {
+                    score++;
+                }
+            }
+        });
+        return score;
+    }
+
+    // 1. เริ่ม Pre-test
+    function startPreTest() {
+        document.getElementById('intro-section').classList.add('hidden');
+        document.getElementById('pretest-section').classList.remove('hidden');
+        renderQuestions('pretest-questions', preTestQuestions, 'pre');
+        window.scrollTo(0, 0);
+    }
+
+    // 2. ส่ง Pre-test -> ไปหน้า Content (Slide)
+    function submitPreTest() {
+        preScore = calculateScore(preTestQuestions, 'pre');
+        document.getElementById('pretest-section').classList.add('hidden');
+        document.getElementById('content-section').classList.remove('hidden');
+        window.scrollTo(0, 0);
+    }
+
+    // 3. เริ่ม Post-test
+    function startPostTest() {
+        document.getElementById('content-section').classList.add('hidden');
+        document.getElementById('posttest-section').classList.remove('hidden');
+        renderQuestions('posttest-questions', postTestQuestions, 'post');
+        window.scrollTo(0, 0);
+    }
+
+    // 4. ส่ง Post-test -> บันทึก -> แสดงผล
+    function submitPostTest() {
+        postScore = calculateScore(postTestQuestions, 'post');
+        
+        const btn = document.querySelector('#posttest-section button');
+        btn.innerText = "กำลังประมวลผล...";
+        btn.disabled = true;
+
+        const dataToSend = {
+            name: "-", 
+            preScore: preScore,
+            postScore: postScore
+        };
+
+        fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dataToSend)
+        }).then(() => {
+            document.getElementById('posttest-section').classList.add('hidden');
+            document.getElementById('result-section').classList.remove('hidden');
+            document.getElementById('show-score').innerText = `${postScore} / ${postTestQuestions.length}`;
+            window.scrollTo(0, 0);
+        }).catch(err => {
+            console.error(err);
+            alert("เกิดข้อผิดพลาดในการเชื่อมต่อ แต่คะแนนของคุณคือ " + postScore);
+        });
+    }
+</script>
+
+</body>
+</html>
